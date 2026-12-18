@@ -5,6 +5,7 @@
  */
 import { supabase } from "./supabaseClient";
 import { generateMissionDates } from "./missions";
+import { computeRemainingSeconds, focusMinutesIfFinishedNow, DEFAULT_LOCKIN_PROFILES } from "./lockin";
 
 const DEMO_KEY = "winterarc_demo_v1";
 
@@ -25,15 +26,18 @@ export interface DemoState {
   commitments: any[];
   schedules: any[];
   missions: any[];
+  lockinProfiles: any[];
+  lockinSessions: any[];
 }
 
 function loadDemoState(): DemoState {
   const raw = localStorage.getItem(DEMO_KEY);
-  if (!raw) return { arcs: [], commitments: [], schedules: [], missions: [] };
+  const empty: DemoState = { arcs: [], commitments: [], schedules: [], missions: [], lockinProfiles: [], lockinSessions: [] };
+  if (!raw) return empty;
   try {
-    return JSON.parse(raw);
+    return { ...empty, ...JSON.parse(raw) };
   } catch {
-    return { arcs: [], commitments: [], schedules: [], missions: [] };
+    return empty;
   }
 }
 
@@ -242,4 +246,233 @@ export async function setMissionCompleted(missionId: string, completed: boolean)
     .update({ completed_at: completed ? new Date().toISOString() : null })
     .eq("id", missionId);
   if (error) throw error;
+}
+
+// ============================= LOCK-IN =============================
+
+/** Trae los 4 perfiles del usuario, creándolos con los valores por defecto si es la primera vez. */
+export async function getLockinProfiles(): Promise<any[]> {
+  if (isDemoMode()) {
+    const state = loadDemoState();
+    if (state.lockinProfiles.length === 0) {
+      state.lockinProfiles = DEFAULT_LOCKIN_PROFILES.map((p) => ({ id: uid(), ...p }));
+      saveDemoState(state);
+    }
+    return state.lockinProfiles;
+  }
+
+  const { data: existing, error: selErr } = await supabase.from("lockin_profiles").select("*").order("sort_order");
+  if (selErr) throw selErr;
+  if (existing && existing.length > 0) return existing;
+
+  const { data: userData } = await supabase.auth.getUser();
+  const userId = userData.user?.id;
+  const rows = DEFAULT_LOCKIN_PROFILES.map((p) => ({ ...p, user_id: userId }));
+  const { data: inserted, error: insErr } = await supabase.from("lockin_profiles").insert(rows).select();
+  if (insErr) throw insErr;
+  return inserted ?? [];
+}
+
+export async function updateLockinProfile(profileId: string, patch: { duration_minutes?: number; spotify_link?: string | null }): Promise<void> {
+  if (isDemoMode()) {
+    const state = loadDemoState();
+    const profile = state.lockinProfiles.find((p) => p.id === profileId);
+    if (profile) Object.assign(profile, patch);
+    saveDemoState(state);
+    return;
+  }
+  const { error } = await supabase.from("lockin_profiles").update(patch).eq("id", profileId);
+  if (error) throw error;
+}
+
+/** Busca una sesión Lock-In activa o pausada sin terminar (para reconstruir el temporizador al recargar). */
+export async function getOngoingLockinSession(): Promise<any | null> {
+  if (isDemoMode()) {
+    const state = loadDemoState();
+    return state.lockinSessions.find((s) => s.status === "active" || s.status === "paused") ?? null;
+  }
+  const { data, error } = await supabase
+    .from("lockin_sessions")
+    .select("*")
+    .in("status", ["active", "paused"])
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+export async function startLockinSession(input: {
+  arcId: string | null;
+  missionId: string | null;
+  profileName: string;
+  durationMinutes: number;
+  spotifyLink: string | null;
+}): Promise<any> {
+  const now = new Date();
+  const plannedEnd = new Date(now.getTime() + input.durationMinutes * 60000);
+  const base = {
+    arc_id: input.arcId,
+    mission_id: input.missionId,
+    profile_name: input.profileName,
+    planned_minutes: input.durationMinutes,
+    spotify_link: input.spotifyLink,
+    status: "active" as const,
+    started_at: now.toISOString(),
+    planned_end_at: plannedEnd.toISOString(),
+    paused_at: null,
+    remaining_seconds_at_pause: null,
+    ended_at: null,
+    focus_minutes: null,
+    mission_marked_complete: false,
+  };
+
+  if (isDemoMode()) {
+    const state = loadDemoState();
+    const session = { id: uid(), ...base };
+    state.lockinSessions.push(session);
+    saveDemoState(state);
+    return session;
+  }
+
+  const { data: userData } = await supabase.auth.getUser();
+  const { data, error } = await supabase
+    .from("lockin_sessions")
+    .insert({ ...base, user_id: userData.user?.id })
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function pauseLockinSession(sessionId: string): Promise<void> {
+  const patchFn = (session: any) => {
+    const remaining = computeRemainingSeconds(session);
+    session.status = "paused";
+    session.paused_at = new Date().toISOString();
+    session.remaining_seconds_at_pause = remaining;
+  };
+
+  if (isDemoMode()) {
+    const state = loadDemoState();
+    const session = state.lockinSessions.find((s) => s.id === sessionId);
+    if (session) patchFn(session);
+    saveDemoState(state);
+    return;
+  }
+
+  const { data: session, error: selErr } = await supabase.from("lockin_sessions").select("*").eq("id", sessionId).single();
+  if (selErr) throw selErr;
+  const remaining = computeRemainingSeconds(session);
+  const { error } = await supabase
+    .from("lockin_sessions")
+    .update({ status: "paused", paused_at: new Date().toISOString(), remaining_seconds_at_pause: remaining })
+    .eq("id", sessionId);
+  if (error) throw error;
+}
+
+export async function resumeLockinSession(sessionId: string): Promise<void> {
+  const resumeFn = (session: any) => {
+    const remaining = session.remaining_seconds_at_pause ?? 0;
+    session.status = "active";
+    session.planned_end_at = new Date(Date.now() + remaining * 1000).toISOString();
+    session.paused_at = null;
+    session.remaining_seconds_at_pause = null;
+  };
+
+  if (isDemoMode()) {
+    const state = loadDemoState();
+    const session = state.lockinSessions.find((s) => s.id === sessionId);
+    if (session) resumeFn(session);
+    saveDemoState(state);
+    return;
+  }
+
+  const { data: session, error: selErr } = await supabase.from("lockin_sessions").select("*").eq("id", sessionId).single();
+  if (selErr) throw selErr;
+  const remaining = session.remaining_seconds_at_pause ?? 0;
+  const plannedEnd = new Date(Date.now() + remaining * 1000).toISOString();
+  const { error } = await supabase
+    .from("lockin_sessions")
+    .update({ status: "active", planned_end_at: plannedEnd, paused_at: null, remaining_seconds_at_pause: null })
+    .eq("id", sessionId);
+  if (error) throw error;
+}
+
+/**
+ * Termina la sesión y, si se confirma, marca la misión asociada como completada.
+ * Idempotente: si la misión ya estaba completada, no se duplica el registro ni el XP.
+ */
+export async function finishLockinSession(sessionId: string, markMissionComplete: boolean): Promise<{ focusMinutes: number }> {
+  if (isDemoMode()) {
+    const state = loadDemoState();
+    const session = state.lockinSessions.find((s) => s.id === sessionId);
+    if (!session) return { focusMinutes: 0 };
+    const focusMinutes = focusMinutesIfFinishedNow(session);
+    session.status = "completed";
+    session.ended_at = new Date().toISOString();
+    session.focus_minutes = focusMinutes;
+    if (markMissionComplete && session.mission_id && !session.mission_marked_complete) {
+      session.mission_marked_complete = true;
+      const mission = state.missions.find((m) => m.id === session.mission_id);
+      if (mission && !mission.completed_at) mission.completed_at = new Date().toISOString();
+    }
+    saveDemoState(state);
+    return { focusMinutes };
+  }
+
+  const { data: session, error: selErr } = await supabase.from("lockin_sessions").select("*").eq("id", sessionId).single();
+  if (selErr) throw selErr;
+  const focusMinutes = focusMinutesIfFinishedNow(session);
+
+  const { error: updErr } = await supabase
+    .from("lockin_sessions")
+    .update({
+      status: "completed",
+      ended_at: new Date().toISOString(),
+      focus_minutes: focusMinutes,
+      mission_marked_complete: markMissionComplete && session.mission_id ? true : session.mission_marked_complete,
+    })
+    .eq("id", sessionId);
+  if (updErr) throw updErr;
+
+  if (markMissionComplete && session.mission_id && !session.mission_marked_complete) {
+    await setMissionCompleted(session.mission_id, true);
+  }
+
+  return { focusMinutes };
+}
+
+export async function cancelLockinSession(sessionId: string): Promise<void> {
+  if (isDemoMode()) {
+    const state = loadDemoState();
+    const session = state.lockinSessions.find((s) => s.id === sessionId);
+    if (session) {
+      session.status = "cancelled";
+      session.ended_at = new Date().toISOString();
+    }
+    saveDemoState(state);
+    return;
+  }
+  const { error } = await supabase
+    .from("lockin_sessions")
+    .update({ status: "cancelled", ended_at: new Date().toISOString() })
+    .eq("id", sessionId);
+  if (error) throw error;
+}
+
+/** Suma de minutos de enfoque (sesiones completadas) en una semana ISO [weekStart, weekEnd]. */
+export async function getFocusMinutesInRange(startISO: string, endISO: string): Promise<number> {
+  if (isDemoMode()) {
+    const state = loadDemoState();
+    return state.lockinSessions
+      .filter((s) => s.status === "completed" && s.ended_at && s.ended_at.slice(0, 10) >= startISO && s.ended_at.slice(0, 10) <= endISO)
+      .reduce((sum, s) => sum + (s.focus_minutes ?? 0), 0);
+  }
+  const { data, error } = await supabase
+    .from("lockin_sessions")
+    .select("focus_minutes, ended_at")
+    .eq("status", "completed")
+    .gte("ended_at", startISO)
+    .lte("ended_at", endISO + "T23:59:59");
+  if (error) throw error;
+  return (data ?? []).reduce((sum, s) => sum + (s.focus_minutes ?? 0), 0);
 }

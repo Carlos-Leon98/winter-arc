@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { getActiveArcBundle, setMissionCompleted, type ActiveArcBundle } from "../lib/arcRepository";
+import { getActiveArcBundle, setMissionCompleted, startLockinSession, type ActiveArcBundle } from "../lib/arcRepository";
 import { calculateArcProgress } from "../lib/ranks";
 import { toISODate } from "../lib/missions";
 import RankBadge from "../components/RankBadge";
 import BottomNav from "../components/BottomNav";
+import LockInStartModal from "../components/LockInStartModal";
 import { useToast } from "../contexts/ToastContext";
 
 function arcDayInfo(arc: any) {
@@ -22,6 +23,7 @@ export default function HoyPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [justCompletedId, setJustCompletedId] = useState<string | null>(null);
+  const [lockinTarget, setLockinTarget] = useState<{ missionId: string | null } | null>(null);
   const todayISO = toISODate(new Date());
 
   async function load() {
@@ -149,14 +151,34 @@ export default function HoyPage() {
                   <div className="wa-mission-name">{commitment?.name ?? "Misión"}</div>
                   <div className="wa-hint">{commitment?.category}</div>
                 </div>
-                <button className="wa-btn wa-btn--ghost wa-lockin-btn" disabled title="Lock-In llega en la siguiente fase">
+                <button
+                  className="wa-btn wa-btn--ghost wa-lockin-btn"
+                  onClick={() => setLockinTarget({ missionId: m.id })}
+                >
                   Iniciar Lock-In
                 </button>
               </div>
             );
           })}
         </section>
+
+        <button
+          className="wa-btn wa-btn--ghost"
+          onClick={() => setLockinTarget({ missionId: null })}
+        >
+          Iniciar sesión libre
+        </button>
       </div>
+
+      {lockinTarget && (
+        <LockInStartModal
+          arcId={bundle.arc.id}
+          missionId={lockinTarget.missionId}
+          onClose={() => setLockinTarget(null)}
+          onStarted={() => navigate("/lockin")}
+        />
+      )}
+
       <BottomNav />
     </div>
   );

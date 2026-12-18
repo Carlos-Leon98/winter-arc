@@ -6,6 +6,7 @@ import CreateArcPage from "./pages/CreateArcPage";
 import HoyPage from "./pages/HoyPage";
 import ProgresoPage from "./pages/ProgresoPage";
 import MiArcoPage from "./pages/MiArcoPage";
+import LockInPage from "./pages/LockInPage";
 import "./winterarc.css";
 
 function RequireAccess({ children }: { children: React.ReactNode }) {
@@ -30,6 +31,7 @@ function AppRoutes() {
       <Route path="/hoy" element={<RequireAccess><HoyPage /></RequireAccess>} />
       <Route path="/progreso" element={<RequireAccess><ProgresoPage /></RequireAccess>} />
       <Route path="/mi-arco" element={<RequireAccess><MiArcoPage /></RequireAccess>} />
+      <Route path="/lockin" element={<RequireAccess><LockInPage /></RequireAccess>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
