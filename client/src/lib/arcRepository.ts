@@ -6,6 +6,7 @@
 import { supabase } from "./supabaseClient";
 import { generateMissionDates, addDays, toISODate, nextMondayFrom } from "./missions";
 import { computeRemainingSeconds, focusMinutesIfFinishedNow, DEFAULT_LOCKIN_PROFILES } from "./lockin";
+import { evaluateOngoingTrophies, evaluateClosureTrophies } from "./trophies";
 
 const DEMO_KEY = "winterarc_demo_v1";
 
@@ -29,11 +30,12 @@ export interface DemoState {
   lockinProfiles: any[];
   lockinSessions: any[];
   weeklyNotes: any[];
+  trophies: any[];
 }
 
 function loadDemoState(): DemoState {
   const raw = localStorage.getItem(DEMO_KEY);
-  const empty: DemoState = { arcs: [], commitments: [], schedules: [], missions: [], lockinProfiles: [], lockinSessions: [], weeklyNotes: [] };
+  const empty: DemoState = { arcs: [], commitments: [], schedules: [], missions: [], lockinProfiles: [], lockinSessions: [], weeklyNotes: [], trophies: [] };
   if (!raw) return empty;
   try {
     return { ...empty, ...JSON.parse(raw) };
@@ -77,6 +79,7 @@ function createArcDemo(input: CreateArcInput) {
     id: arcId,
     start_date: input.startDate,
     duration_days: input.durationDays,
+    end_date: toISODate(addDays(new Date(input.startDate + "T00:00:00"), input.durationDays - 1)),
     status: "active",
     created_at: new Date().toISOString(),
   };
@@ -638,4 +641,96 @@ export async function changeCommitmentDays(
     const { error: insErr } = await supabase.from("missions").insert(rows);
     if (insErr) throw insErr;
   }
+}
+
+// ============================= TROFEOS =============================
+
+export async function getUserTrophyKeys(): Promise<Set<string>> {
+  if (isDemoMode()) {
+    const state = loadDemoState();
+    return new Set(state.trophies.map((t) => t.trophy_key));
+  }
+  const { data, error } = await supabase.from("user_trophies").select("trophy_key");
+  if (error) throw error;
+  return new Set((data ?? []).map((t) => t.trophy_key));
+}
+
+async function awardTrophies(keys: Set<string>, arcId: string | null): Promise<string[]> {
+  const already = await getUserTrophyKeys();
+  const newOnes = [...keys].filter((k) => !already.has(k));
+  if (newOnes.length === 0) return [];
+
+  if (isDemoMode()) {
+    const state = loadDemoState();
+    for (const key of newOnes) {
+      state.trophies.push({ id: uid(), trophy_key: key, arc_id: arcId, unlocked_at: new Date().toISOString() });
+    }
+    saveDemoState(state);
+    return newOnes;
+  }
+
+  const { data: userData } = await supabase.auth.getUser();
+  const rows = newOnes.map((key) => ({ trophy_key: key, arc_id: arcId, user_id: userData.user?.id }));
+  // Inserción idempotente: la unique constraint (user_id, trophy_key) rechaza duplicados
+  // si dos pestañas/recargas evalúan al mismo tiempo — ignoramos ese error puntual.
+  const { error } = await supabase.from("user_trophies").insert(rows);
+  if (error && !String(error.message).includes("duplicate")) throw error;
+  return newOnes;
+}
+
+/** Revisa y otorga (una sola vez) los 4 trofeos que se pueden ganar mientras el arco está activo. */
+export async function checkOngoingTrophies(bundle: ActiveArcBundle): Promise<string[]> {
+  const totalLockinEver = await getCompletedLockinCountInRange("1970-01-01", "9999-12-31");
+  const todayISO = toISODate(new Date());
+  const earned = evaluateOngoingTrophies(bundle.missions, bundle.arc.start_date, bundle.arc.duration_days, todayISO, totalLockinEver);
+  return awardTrophies(earned, bundle.arc.id);
+}
+
+// ============================= CIERRE DE ARCO =============================
+
+export async function getClosedArcs(): Promise<any[]> {
+  if (isDemoMode()) {
+    const state = loadDemoState();
+    return state.arcs.filter((a) => a.status === "closed").sort((a, b) => (b.closed_at ?? "").localeCompare(a.closed_at ?? ""));
+  }
+  const { data, error } = await supabase.from("arcs").select("*").eq("status", "closed").order("closed_at", { ascending: false });
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function closeArc(
+  arcId: string,
+  input: { finalRank: string; finalPercent: number; reflection: string; keptCommitmentIds: string[]; closureSummary: Record<string, unknown> }
+): Promise<void> {
+  const closedAt = new Date().toISOString();
+
+  if (isDemoMode()) {
+    const state = loadDemoState();
+    const arc = state.arcs.find((a) => a.id === arcId);
+    if (arc) {
+      arc.status = "closed";
+      arc.closed_at = closedAt;
+      arc.final_rank = input.finalRank;
+      arc.reflection = input.reflection;
+      arc.kept_commitment_ids = input.keptCommitmentIds;
+      arc.closure_summary = input.closureSummary;
+    }
+    saveDemoState(state);
+  } else {
+    const { error } = await supabase
+      .from("arcs")
+      .update({
+        status: "closed",
+        closed_at: closedAt,
+        final_rank: input.finalRank,
+        reflection: input.reflection,
+        kept_commitment_ids: input.keptCommitmentIds,
+        closure_summary: input.closureSummary,
+      })
+      .eq("id", arcId);
+    if (error) throw error;
+  }
+
+  const earned = evaluateClosureTrophies(input.finalPercent);
+  await awardTrophies(earned, arcId);
 }

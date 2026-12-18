@@ -719,3 +719,74 @@ body {
   font-family: inherit;
   margin-bottom: 10px;
 }
+
+/* ===================== Mi Arco: escalera, trofeos, cierre ===================== */
+.wa-rank-ladder {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.wa-ladder-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  opacity: 0.35;
+}
+
+.wa-ladder-step--reached {
+  opacity: 1;
+}
+
+.wa-ladder-step--current {
+  background: rgba(127, 215, 255, 0.1);
+  border: 1px solid var(--wa-ice);
+}
+
+.wa-ladder-name {
+  flex: 1;
+  font-size: 13px;
+}
+
+.wa-trophy-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.wa-trophy-card {
+  border: 1px solid var(--wa-panel-border);
+  border-radius: 12px;
+  padding: 12px;
+  text-align: center;
+  opacity: 0.5;
+}
+
+.wa-trophy-card--unlocked {
+  opacity: 1;
+  border-color: var(--wa-ice);
+  box-shadow: 0 0 12px rgba(127, 215, 255, 0.25);
+}
+
+.wa-trophy-emblem {
+  font-size: 28px;
+  margin-bottom: 4px;
+}
+
+.wa-trophy-name {
+  font-weight: 600;
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+
+.wa-keep-habit-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  font-size: 13px;
+}
