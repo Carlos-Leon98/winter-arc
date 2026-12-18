@@ -1,0 +1,324 @@
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  
+  "graphql_public": {
+          Tables: {
+            [_ in never]: never
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "graphql":
+{ Args: { "extensions"?: Json,"operationName"?: string,"query"?: string,"variables"?: Json }; Returns: Json
+                           }
+          }
+          Enums: {
+            [_ in never]: never
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        },"public": {
+          Tables: {
+            "arcs": {
+                  Row: {
+                    "closed_at": string | null,"closure_summary": Json | null,"created_at": string,"duration_days": number,"end_date": string | null,"final_rank": string | null,"id": string,"kept_commitment_ids": (string)[] | null,"reflection": string | null,"start_date": string,"status": Database["public"]['Enums']["arc_status"],"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closed_at"?: string | null,"closure_summary"?: Json | null,"created_at"?: string,"duration_days": number,"end_date"?: never,"final_rank"?: string | null,"id"?: string,"kept_commitment_ids"?: (string)[] | null,"reflection"?: string | null,"start_date": string,"status"?: Database["public"]['Enums']["arc_status"],"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "closed_at"?: string | null,"closure_summary"?: Json | null,"created_at"?: string,"duration_days"?: number,"end_date"?: never,"final_rank"?: string | null,"id"?: string,"kept_commitment_ids"?: (string)[] | null,"reflection"?: string | null,"start_date"?: string,"status"?: Database["public"]['Enums']["arc_status"],"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"commitment_schedules": {
+                  Row: {
+                    "commitment_id": string,"created_at": string,"days_of_week": (number)[],"effective_from": string,"effective_to": string | null,"id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "commitment_id": string,"created_at"?: string,"days_of_week": (number)[],"effective_from": string,"effective_to"?: string | null,"id"?: string,"user_id": string
+                  }
+                  Update: {
+                    "commitment_id"?: string,"created_at"?: string,"days_of_week"?: (number)[],"effective_from"?: string,"effective_to"?: string | null,"id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "commitment_schedules_commitment_id_fkey"
+      columns: ["commitment_id"]
+isOneToOne: false
+      referencedRelation: "commitments"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"commitments": {
+                  Row: {
+                    "arc_id": string,"category": string,"created_at": string,"id": string,"name": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "arc_id": string,"category": string,"created_at"?: string,"id"?: string,"name": string,"user_id": string
+                  }
+                  Update: {
+                    "arc_id"?: string,"category"?: string,"created_at"?: string,"id"?: string,"name"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "commitments_arc_id_fkey"
+      columns: ["arc_id"]
+isOneToOne: false
+      referencedRelation: "arcs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"lockin_profiles": {
+                  Row: {
+                    "created_at": string,"duration_minutes": number,"id": string,"name": string,"sort_order": number,"spotify_link": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"duration_minutes": number,"id"?: string,"name": string,"sort_order"?: number,"spotify_link"?: string | null,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"duration_minutes"?: number,"id"?: string,"name"?: string,"sort_order"?: number,"spotify_link"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"lockin_sessions": {
+                  Row: {
+                    "arc_id": string | null,"created_at": string,"ended_at": string | null,"focus_minutes": number | null,"id": string,"mission_id": string | null,"mission_marked_complete": boolean,"paused_at": string | null,"planned_end_at": string,"planned_minutes": number,"profile_name": string | null,"remaining_seconds_at_pause": number | null,"spotify_link": string | null,"started_at": string,"status": Database["public"]['Enums']["lockin_status"],"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "arc_id"?: string | null,"created_at"?: string,"ended_at"?: string | null,"focus_minutes"?: number | null,"id"?: string,"mission_id"?: string | null,"mission_marked_complete"?: boolean,"paused_at"?: string | null,"planned_end_at": string,"planned_minutes": number,"profile_name"?: string | null,"remaining_seconds_at_pause"?: number | null,"spotify_link"?: string | null,"started_at"?: string,"status"?: Database["public"]['Enums']["lockin_status"],"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "arc_id"?: string | null,"created_at"?: string,"ended_at"?: string | null,"focus_minutes"?: number | null,"id"?: string,"mission_id"?: string | null,"mission_marked_complete"?: boolean,"paused_at"?: string | null,"planned_end_at"?: string,"planned_minutes"?: number,"profile_name"?: string | null,"remaining_seconds_at_pause"?: number | null,"spotify_link"?: string | null,"started_at"?: string,"status"?: Database["public"]['Enums']["lockin_status"],"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "lockin_sessions_arc_id_fkey"
+      columns: ["arc_id"]
+isOneToOne: false
+      referencedRelation: "arcs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "lockin_sessions_mission_id_fkey"
+      columns: ["mission_id"]
+isOneToOne: false
+      referencedRelation: "missions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"missions": {
+                  Row: {
+                    "arc_id": string,"commitment_id": string,"completed_at": string | null,"created_at": string,"id": string,"mission_date": string,"schedule_version_id": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "arc_id": string,"commitment_id": string,"completed_at"?: string | null,"created_at"?: string,"id"?: string,"mission_date": string,"schedule_version_id"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "arc_id"?: string,"commitment_id"?: string,"completed_at"?: string | null,"created_at"?: string,"id"?: string,"mission_date"?: string,"schedule_version_id"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "missions_arc_id_fkey"
+      columns: ["arc_id"]
+isOneToOne: false
+      referencedRelation: "arcs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "missions_commitment_id_fkey"
+      columns: ["commitment_id"]
+isOneToOne: false
+      referencedRelation: "commitments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "missions_schedule_version_id_fkey"
+      columns: ["schedule_version_id"]
+isOneToOne: false
+      referencedRelation: "commitment_schedules"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"user_trophies": {
+                  Row: {
+                    "arc_id": string | null,"id": string,"trophy_key": string,"unlocked_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "arc_id"?: string | null,"id"?: string,"trophy_key": string,"unlocked_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "arc_id"?: string | null,"id"?: string,"trophy_key"?: string,"unlocked_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "user_trophies_arc_id_fkey"
+      columns: ["arc_id"]
+isOneToOne: false
+      referencedRelation: "arcs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"weekly_notes": {
+                  Row: {
+                    "arc_id": string,"created_at": string,"id": string,"note": string,"updated_at": string,"user_id": string,"week_start_date": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "arc_id": string,"created_at"?: string,"id"?: string,"note"?: string,"updated_at"?: string,"user_id": string,"week_start_date": string
+                  }
+                  Update: {
+                    "arc_id"?: string,"created_at"?: string,"id"?: string,"note"?: string,"updated_at"?: string,"user_id"?: string,"week_start_date"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "weekly_notes_arc_id_fkey"
+      columns: ["arc_id"]
+isOneToOne: false
+      referencedRelation: "arcs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            [_ in never]: never
+          }
+          Enums: {
+            "arc_status": "active"|"closed","lockin_status": "active"|"paused"|"completed"|"cancelled"
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        }
+}
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
+
+export const Constants = {
+  "graphql_public": {
+          Enums: {
+            
+          }
+        },"public": {
+          Enums: {
+            "arc_status": ["active", "closed"],"lockin_status": ["active", "paused", "completed", "cancelled"]
+          }
+        }
+} as const
