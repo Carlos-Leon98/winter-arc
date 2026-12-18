@@ -1,8 +1,11 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
+import { ToastProvider } from "./contexts/ToastContext";
 import WelcomePage from "./pages/WelcomePage";
 import CreateArcPage from "./pages/CreateArcPage";
 import HoyPage from "./pages/HoyPage";
+import ProgresoPage from "./pages/ProgresoPage";
+import MiArcoPage from "./pages/MiArcoPage";
 import "./winterarc.css";
 
 function RequireAccess({ children }: { children: React.ReactNode }) {
@@ -25,6 +28,8 @@ function AppRoutes() {
         }
       />
       <Route path="/hoy" element={<RequireAccess><HoyPage /></RequireAccess>} />
+      <Route path="/progreso" element={<RequireAccess><ProgresoPage /></RequireAccess>} />
+      <Route path="/mi-arco" element={<RequireAccess><MiArcoPage /></RequireAccess>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
@@ -34,7 +39,9 @@ function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <AppRoutes />
+        <ToastProvider>
+          <AppRoutes />
+        </ToastProvider>
       </AuthProvider>
     </BrowserRouter>
   );

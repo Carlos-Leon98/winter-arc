@@ -331,3 +331,210 @@ body {
   font-size: 11px;
   opacity: 0.5;
 }
+
+/* ===================== Emblemas de rango (sección 8 del spec) ===================== */
+.wa-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  flex: none;
+  position: relative;
+}
+
+.wa-badge--sm { width: 28px; height: 28px; font-size: 14px; }
+.wa-badge--md { width: 40px; height: 40px; font-size: 20px; }
+.wa-badge--lg { width: 56px; height: 56px; font-size: 28px; }
+
+/* Rangos iniciales: silueta simple, textura áspera (borde irregular simulado). */
+.wa-badge--rough {
+  background: radial-gradient(circle at 35% 30%, #3a3a42, #1a1a20);
+  border: 2px dashed rgba(255, 255, 255, 0.18);
+}
+
+.wa-badge--standard {
+  background: radial-gradient(circle at 35% 30%, rgba(108, 75, 214, 0.35), rgba(5, 7, 15, 0.9));
+  border: 1px solid var(--wa-panel-border);
+}
+
+/* Plata y Oro: acabado metálico con brillo diagonal. */
+.wa-badge--metal-silver {
+  background: linear-gradient(135deg, #e8edf5 0%, #9aa5b8 35%, #5c6578 60%, #cfd6e2 100%);
+  box-shadow: 0 0 14px rgba(200, 210, 230, 0.5), inset 0 0 6px rgba(255, 255, 255, 0.6);
+  border: 1px solid #c9d2e0;
+}
+
+.wa-badge--metal-gold {
+  background: linear-gradient(135deg, #fff2c2 0%, #e0b23d 35%, #8a6210 60%, #f6d774 100%);
+  box-shadow: 0 0 16px rgba(230, 180, 60, 0.55), inset 0 0 6px rgba(255, 255, 255, 0.5);
+  border: 1px solid #e6c766;
+}
+
+/* Escarcha y Glaciar: detalles de hielo. */
+.wa-badge--ice {
+  background: radial-gradient(circle at 30% 25%, #e7fbff, #7fd7ff 45%, #1a4a63 100%);
+  box-shadow: 0 0 18px rgba(127, 215, 255, 0.55), inset 0 0 8px rgba(255, 255, 255, 0.5);
+  border: 1px solid rgba(127, 215, 255, 0.6);
+}
+
+/* Eclipse: disco oscuro con anillo violeta. */
+.wa-badge--eclipse {
+  background: radial-gradient(circle at 50% 50%, #000000 55%, #120a1f 100%);
+  border: 3px solid var(--wa-violet);
+  box-shadow: 0 0 22px rgba(108, 75, 214, 0.8), 0 0 4px rgba(108, 75, 214, 0.9) inset;
+}
+
+.wa-badge-emblem {
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+}
+
+/* ===================== Barra de progreso ===================== */
+.wa-progress-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  margin-top: 8px;
+  overflow: hidden;
+}
+
+.wa-progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--wa-violet), var(--wa-ice));
+  transition: width 0.4s ease;
+}
+
+/* ===================== Pulso al completar una misión ===================== */
+.wa-mission-card--pulse {
+  animation: wa-pulse 0.9s ease-out;
+}
+
+@keyframes wa-pulse {
+  0% { box-shadow: 0 0 0 rgba(127, 215, 255, 0); }
+  30% { box-shadow: 0 0 24px rgba(127, 215, 255, 0.65); }
+  100% { box-shadow: 0 0 14px rgba(127, 215, 255, 0.25); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wa-mission-card--pulse {
+    animation: none;
+  }
+  .wa-progress-bar-fill {
+    transition: none;
+  }
+}
+
+/* ===================== Navegación inferior móvil ===================== */
+.wa-screen--with-nav {
+  padding-bottom: 90px;
+  align-items: flex-start;
+}
+
+.wa-bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-around;
+  padding: 10px 8px calc(10px + env(safe-area-inset-bottom));
+  background: rgba(8, 10, 20, 0.92);
+  border-top: 1px solid var(--wa-panel-border);
+  backdrop-filter: blur(12px);
+  z-index: 20;
+}
+
+.wa-nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  min-width: 64px;
+  min-height: 44px;
+  color: var(--wa-text-dim);
+  text-decoration: none;
+  font-size: 11px;
+  border-radius: 10px;
+}
+
+.wa-nav-item:focus-visible {
+  outline: 2px solid var(--wa-ice);
+  outline-offset: 2px;
+}
+
+.wa-nav-item--active {
+  color: var(--wa-ice);
+  background: rgba(127, 215, 255, 0.08);
+}
+
+.wa-nav-icon {
+  font-size: 18px;
+}
+
+/* ===================== Toast "Villain Arc" ===================== */
+.wa-toast-region {
+  position: fixed;
+  top: 16px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 30;
+}
+
+.wa-toast {
+  background: rgba(16, 20, 38, 0.92);
+  border: 1px solid var(--wa-ice);
+  color: var(--wa-text);
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  box-shadow: 0 0 16px rgba(127, 215, 255, 0.35);
+  animation: wa-toast-in 0.25s ease-out;
+}
+
+@keyframes wa-toast-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wa-toast { animation: none; }
+}
+
+/* ===================== Fondo "montaña nevada de noche" (bienvenida) ===================== */
+.wa-welcome-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse at 50% 10%, rgba(127, 215, 255, 0.08), transparent 55%),
+    linear-gradient(180deg, #05070f 0%, #070a16 55%, #0a0d1c 100%);
+  overflow: hidden;
+}
+
+.wa-welcome-bg svg {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  height: auto;
+  opacity: 0.55;
+}
+
+/* ===================== Focus visible general (accesibilidad) ===================== */
+.wa-btn:focus-visible,
+.wa-input:focus-visible,
+.wa-chip:focus-visible,
+.wa-tab:focus-visible,
+.wa-template-chip:focus-visible,
+.wa-day-chip:focus-visible,
+.wa-mission-toggle:focus-visible {
+  outline: 2px solid var(--wa-ice);
+  outline-offset: 2px;
+}

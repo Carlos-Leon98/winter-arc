@@ -2,7 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getActiveArcBundle, setMissionCompleted, type ActiveArcBundle } from "../lib/arcRepository";
 import { calculateArcProgress } from "../lib/ranks";
-import { addDays, toISODate } from "../lib/missions";
+import { toISODate } from "../lib/missions";
+import RankBadge from "../components/RankBadge";
+import BottomNav from "../components/BottomNav";
+import { useToast } from "../contexts/ToastContext";
 
 function arcDayInfo(arc: any) {
   const start = new Date(arc.start_date + "T00:00:00");
@@ -14,9 +17,11 @@ function arcDayInfo(arc: any) {
 
 export default function HoyPage() {
   const navigate = useNavigate();
+  const { show } = useToast();
   const [bundle, setBundle] = useState<ActiveArcBundle | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [justCompletedId, setJustCompletedId] = useState<string | null>(null);
   const todayISO = toISODate(new Date());
 
   async function load() {
@@ -55,7 +60,12 @@ export default function HoyPage() {
 
   async function toggle(missionId: string, currentlyCompleted: boolean) {
     await setMissionCompleted(missionId, !currentlyCompleted);
+    if (!currentlyCompleted) {
+      setJustCompletedId(missionId);
+      window.setTimeout(() => setJustCompletedId((id) => (id === missionId ? null : id)), 900);
+    }
     await load();
+    show(!currentlyCompleted ? "Misión registrada" : "Misión deshecha");
   }
 
   if (loading) return <div className="wa-screen wa-center">Cargando tu arco…</div>;
@@ -85,7 +95,7 @@ export default function HoyPage() {
   const { dayOfArc, daysRemaining } = arcDayInfo(bundle.arc);
 
   return (
-    <div className="wa-screen">
+    <div className="wa-screen wa-screen--with-nav">
       <div className="wa-panel wa-panel--wide">
         <h1 className="wa-title">Hoy</h1>
         <p className="wa-subtitle">
@@ -93,7 +103,7 @@ export default function HoyPage() {
         </p>
 
         <section className="wa-rank-box">
-          <span className="wa-rank-emblem">{progress.currentRank.emblem}</span>
+          <RankBadge rank={progress.currentRank} size="lg" />
           <div>
             <div className="wa-rank-name">{progress.currentRank.name}</div>
             {progress.nextRank && (
@@ -101,6 +111,15 @@ export default function HoyPage() {
                 {progress.missionsToNextRank} misiones para {progress.nextRank.name}
               </div>
             )}
+            <div
+              className="wa-progress-bar"
+              role="progressbar"
+              aria-valuenow={Math.round(progress.percent)}
+              aria-valuemin={0}
+              aria-valuemax={100}
+            >
+              <div className="wa-progress-bar-fill" style={{ width: `${Math.min(100, progress.percent)}%` }} />
+            </div>
           </div>
         </section>
 
@@ -112,9 +131,18 @@ export default function HoyPage() {
           {todaysMissions.map((m) => {
             const commitment = commitmentsById.get(m.commitment_id);
             const completed = Boolean(m.completed_at);
+            const justCompleted = justCompletedId === m.id;
             return (
-              <div key={m.id} className={`wa-mission-card ${completed ? "wa-mission-card--done" : ""}`}>
-                <button className="wa-mission-toggle" onClick={() => toggle(m.id, completed)}>
+              <div
+                key={m.id}
+                className={`wa-mission-card ${completed ? "wa-mission-card--done" : ""} ${justCompleted ? "wa-mission-card--pulse" : ""}`}
+              >
+                <button
+                  className="wa-mission-toggle"
+                  onClick={() => toggle(m.id, completed)}
+                  aria-pressed={completed}
+                  aria-label={completed ? `Deshacer ${commitment?.name}` : `Completar ${commitment?.name}`}
+                >
                   {completed ? "✓" : ""}
                 </button>
                 <div className="wa-mission-info">
@@ -129,6 +157,7 @@ export default function HoyPage() {
           })}
         </section>
       </div>
+      <BottomNav />
     </div>
   );
 }
