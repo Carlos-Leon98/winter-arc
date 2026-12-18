@@ -4,7 +4,7 @@
  * (modo real), según corresponda. La UI nunca sabe cuál de los dos es.
  */
 import { supabase } from "./supabaseClient";
-import { generateMissionDates } from "./missions";
+import { generateMissionDates, addDays, toISODate, nextMondayFrom } from "./missions";
 import { computeRemainingSeconds, focusMinutesIfFinishedNow, DEFAULT_LOCKIN_PROFILES } from "./lockin";
 
 const DEMO_KEY = "winterarc_demo_v1";
@@ -28,11 +28,12 @@ export interface DemoState {
   missions: any[];
   lockinProfiles: any[];
   lockinSessions: any[];
+  weeklyNotes: any[];
 }
 
 function loadDemoState(): DemoState {
   const raw = localStorage.getItem(DEMO_KEY);
-  const empty: DemoState = { arcs: [], commitments: [], schedules: [], missions: [], lockinProfiles: [], lockinSessions: [] };
+  const empty: DemoState = { arcs: [], commitments: [], schedules: [], missions: [], lockinProfiles: [], lockinSessions: [], weeklyNotes: [] };
   if (!raw) return empty;
   try {
     return { ...empty, ...JSON.parse(raw) };
@@ -475,4 +476,166 @@ export async function getFocusMinutesInRange(startISO: string, endISO: string): 
     .lte("ended_at", endISO + "T23:59:59");
   if (error) throw error;
   return (data ?? []).reduce((sum, s) => sum + (s.focus_minutes ?? 0), 0);
+}
+
+/** Cuántas sesiones Lock-In TERMINÓ el usuario (status completed) en un rango de fechas. */
+export async function getCompletedLockinCountInRange(startISO: string, endISO: string): Promise<number> {
+  if (isDemoMode()) {
+    const state = loadDemoState();
+    return state.lockinSessions.filter(
+      (s) => s.status === "completed" && s.ended_at && s.ended_at.slice(0, 10) >= startISO && s.ended_at.slice(0, 10) <= endISO
+    ).length;
+  }
+  const { count, error } = await supabase
+    .from("lockin_sessions")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "completed")
+    .gte("ended_at", startISO)
+    .lte("ended_at", endISO + "T23:59:59");
+  if (error) throw error;
+  return count ?? 0;
+}
+
+// ============================= NOTAS SEMANALES =============================
+
+export async function getWeeklyNote(arcId: string, weekStart: string): Promise<string> {
+  if (isDemoMode()) {
+    const state = loadDemoState();
+    const note = state.weeklyNotes.find((n) => n.arc_id === arcId && n.week_start_date === weekStart);
+    return note?.note ?? "";
+  }
+  const { data, error } = await supabase
+    .from("weekly_notes")
+    .select("note")
+    .eq("arc_id", arcId)
+    .eq("week_start_date", weekStart)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.note ?? "";
+}
+
+export async function saveWeeklyNote(arcId: string, weekStart: string, note: string): Promise<void> {
+  if (isDemoMode()) {
+    const state = loadDemoState();
+    const existing = state.weeklyNotes.find((n) => n.arc_id === arcId && n.week_start_date === weekStart);
+    if (existing) {
+      existing.note = note;
+    } else {
+      state.weeklyNotes.push({ id: uid(), arc_id: arcId, week_start_date: weekStart, note });
+    }
+    saveDemoState(state);
+    return;
+  }
+  const { data: userData } = await supabase.auth.getUser();
+  const { error } = await supabase
+    .from("weekly_notes")
+    .upsert(
+      { arc_id: arcId, week_start_date: weekStart, note, user_id: userData.user?.id },
+      { onConflict: "arc_id,week_start_date" }
+    );
+  if (error) throw error;
+}
+
+// ============================= CAMBIO DE HORARIO =============================
+
+export interface ScheduleVersion {
+  id: string;
+  commitment_id: string;
+  days_of_week: number[];
+  effective_from: string;
+  effective_to: string | null;
+}
+
+export async function getSchedulesForArc(arcId: string, commitmentIds: string[]): Promise<ScheduleVersion[]> {
+  if (isDemoMode()) {
+    const state = loadDemoState();
+    return state.schedules.filter((s) => commitmentIds.includes(s.commitment_id));
+  }
+  if (commitmentIds.length === 0) return [];
+  const { data, error } = await supabase.from("commitment_schedules").select("*").in("commitment_id", commitmentIds);
+  if (error) throw error;
+  return data ?? [];
+}
+
+/**
+ * Cambia los días de un compromiso A PARTIR DEL PRÓXIMO LUNES, sin tocar el
+ * historial ya generado: cierra la versión de horario vigente, crea una
+ * nueva versión desde esa fecha, borra las misiones futuras (desde el
+ * próximo lunes en adelante, ninguna puede estar completada porque son
+ * futuras) y regenera las misiones futuras con el nuevo horario.
+ */
+export async function changeCommitmentDays(
+  arcId: string,
+  commitmentId: string,
+  arcStart: string,
+  arcDurationDays: number,
+  newDaysOfWeek: number[]
+): Promise<void> {
+  const today = toISODate(new Date());
+  const effectiveFrom = nextMondayFrom(today);
+  const effectiveToForOld = toISODate(addDays(new Date(effectiveFrom + "T00:00:00"), -1));
+
+  if (isDemoMode()) {
+    const state = loadDemoState();
+    const currentSchedule = state.schedules.find((s) => s.commitment_id === commitmentId && s.effective_to === null);
+    if (currentSchedule) currentSchedule.effective_to = effectiveToForOld;
+
+    const newSchedule = { id: uid(), commitment_id: commitmentId, days_of_week: newDaysOfWeek, effective_from: effectiveFrom, effective_to: null };
+    state.schedules.push(newSchedule);
+
+    // Borra misiones futuras (>= proximo lunes) de este compromiso y las regenera.
+    state.missions = state.missions.filter((m) => !(m.commitment_id === commitmentId && m.mission_date >= effectiveFrom));
+    const newDates = generateMissionDates({ arcStart, arcDurationDays, effectiveFrom, effectiveTo: null, daysOfWeek: newDaysOfWeek });
+    for (const d of newDates) {
+      state.missions.push({ id: uid(), arc_id: arcId, commitment_id: commitmentId, mission_date: d, completed_at: null, schedule_version_id: newSchedule.id });
+    }
+    saveDemoState(state);
+    return;
+  }
+
+  const { data: userData } = await supabase.auth.getUser();
+  const userId = userData.user?.id;
+
+  const { data: currentSchedule, error: curErr } = await supabase
+    .from("commitment_schedules")
+    .select("*")
+    .eq("commitment_id", commitmentId)
+    .is("effective_to", null)
+    .maybeSingle();
+  if (curErr) throw curErr;
+
+  if (currentSchedule) {
+    const { error: closeErr } = await supabase
+      .from("commitment_schedules")
+      .update({ effective_to: effectiveToForOld })
+      .eq("id", currentSchedule.id);
+    if (closeErr) throw closeErr;
+  }
+
+  const { data: newSchedule, error: newErr } = await supabase
+    .from("commitment_schedules")
+    .insert({ commitment_id: commitmentId, user_id: userId, days_of_week: newDaysOfWeek, effective_from: effectiveFrom, effective_to: null })
+    .select()
+    .single();
+  if (newErr) throw newErr;
+
+  const { error: delErr } = await supabase
+    .from("missions")
+    .delete()
+    .eq("commitment_id", commitmentId)
+    .gte("mission_date", effectiveFrom);
+  if (delErr) throw delErr;
+
+  const newDates = generateMissionDates({ arcStart, arcDurationDays, effectiveFrom, effectiveTo: null, daysOfWeek: newDaysOfWeek });
+  if (newDates.length > 0) {
+    const rows = newDates.map((d) => ({
+      arc_id: arcId,
+      commitment_id: commitmentId,
+      user_id: userId,
+      mission_date: d,
+      schedule_version_id: newSchedule.id,
+    }));
+    const { error: insErr } = await supabase.from("missions").insert(rows);
+    if (insErr) throw insErr;
+  }
 }

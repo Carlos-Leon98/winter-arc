@@ -98,3 +98,28 @@ export function splitArcIntoWeeks(arcStart: string, arcDurationDays: number): Ar
   }
   return weeks;
 }
+
+/** Todas las fechas ISO entre start y end (ambas incluidas). */
+export function datesBetween(startISO: string, endISO: string): string[] {
+  const start = new Date(startISO + "T00:00:00");
+  const end = new Date(endISO + "T00:00:00");
+  const dates: string[] = [];
+  let cursor = new Date(start);
+  while (cursor <= end) {
+    dates.push(toISODate(cursor));
+    cursor = addDays(cursor, 1);
+  }
+  return dates;
+}
+
+/**
+ * El "próximo lunes" para cambiar un horario: si hoy ya es lunes, el cambio
+ * aplica desde hoy mismo; si no, aplica desde el lunes de la semana siguiente
+ * (nunca a mitad de la semana actual, para no alterar lo ya planeado).
+ */
+export function nextMondayFrom(todayISO: string): string {
+  const today = new Date(todayISO + "T00:00:00");
+  const weekday = isoWeekday(today);
+  if (weekday === 1) return todayISO;
+  return toISODate(addDays(startOfIsoWeek(today), 7));
+}

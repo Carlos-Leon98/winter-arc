@@ -606,3 +606,116 @@ body {
   flex-direction: column;
   gap: 12px;
 }
+
+/* ===================== Progreso Semanal ===================== */
+.wa-week-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.wa-week-nav-btn {
+  width: auto;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.wa-week-grid {
+  overflow-x: auto;
+}
+
+.wa-week-grid-header,
+.wa-week-grid-row {
+  display: grid;
+  grid-template-columns: 110px repeat(7, 32px);
+  gap: 4px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.wa-week-day-label {
+  text-align: center;
+  font-size: 11px;
+  color: var(--wa-text-dim);
+}
+
+.wa-week-commitment-label {
+  font-size: 12px;
+  padding-right: 6px;
+}
+
+.wa-edit-schedule-btn {
+  width: auto;
+  padding: 2px 6px;
+  font-size: 10px;
+  margin-top: 2px;
+}
+
+.wa-day-cell {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--wa-panel-border);
+  background: transparent;
+  color: var(--wa-text);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.wa-day-cell:disabled {
+  cursor: default;
+}
+
+.wa-day-cell--completed {
+  background: rgba(127, 215, 255, 0.25);
+  border-color: var(--wa-ice);
+  color: var(--wa-ice);
+}
+
+.wa-day-cell--pending-today {
+  border-color: var(--wa-violet);
+  box-shadow: 0 0 6px rgba(108, 75, 214, 0.5);
+}
+
+.wa-day-cell--missed {
+  background: rgba(255, 107, 129, 0.12);
+  border-color: rgba(255, 107, 129, 0.4);
+  color: var(--wa-danger);
+}
+
+.wa-day-cell--future {
+  opacity: 0.4;
+}
+
+.wa-day-cell--no-mission {
+  border-style: dotted;
+  opacity: 0.25;
+}
+
+.wa-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: 11px;
+  color: var(--wa-text-dim);
+}
+
+.wa-legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 3px;
+  vertical-align: middle;
+}
+
+.wa-textarea {
+  width: 100%;
+  min-height: 70px;
+  resize: vertical;
+  font-family: inherit;
+  margin-bottom: 10px;
+}
