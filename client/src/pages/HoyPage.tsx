@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { getActiveArcBundle, setMissionCompleted, startLockinSession, type ActiveArcBundle } from "../lib/arcRepository";
 import { calculateArcProgress } from "../lib/ranks";
 import { toISODate } from "../lib/missions";
+import { getMyCounters, getTodayValues, adjustCounterToday, type Counter } from "../lib/counterRepository";
 import RankBadge from "../components/RankBadge";
 import BottomNav from "../components/BottomNav";
 import LockInStartModal from "../components/LockInStartModal";
@@ -16,6 +17,46 @@ function arcDayInfo(arc: any) {
   return { dayOfArc, daysRemaining: Math.max(0, daysRemaining) };
 }
 
+function CountersSection({
+  counters,
+  values,
+  onAdjust,
+  onManage,
+}: {
+  counters: Counter[];
+  values: Record<string, number>;
+  onAdjust: (id: string, delta: number) => void;
+  onManage: () => void;
+}) {
+  return (
+    <section className="wa-section">
+      <h2 className="wa-section-title">Contadores de hoy</h2>
+      {counters.length === 0 && <p className="wa-hint">Todavía no tienes contadores.</p>}
+      {counters.map((c) => {
+        const value = values[c.id] ?? 0;
+        const overTarget = c.daily_target != null && value >= c.daily_target;
+        return (
+          <div key={c.id} className="wa-counter-card">
+            <div className="wa-counter-info">
+              <div className="wa-mission-name">{c.name}</div>
+              <div className="wa-hint">
+                {value} {c.unit ?? ""}
+                {c.daily_target ? ` / ${c.daily_target}` : ""}
+                {overTarget ? " ✓" : ""}
+              </div>
+            </div>
+            <div className="wa-counter-controls">
+              <button className="wa-btn wa-btn--ghost wa-counter-btn" onClick={() => onAdjust(c.id, -1)} disabled={value <= 0}>−</button>
+              <button className="wa-btn wa-btn--primary wa-counter-btn" onClick={() => onAdjust(c.id, 1)}>+</button>
+            </div>
+          </div>
+        );
+      })}
+      <button className="wa-btn wa-btn--ghost" onClick={onManage}>Gestionar contadores</button>
+    </section>
+  );
+}
+
 export default function HoyPage() {
   const navigate = useNavigate();
   const { show } = useToast();
@@ -24,7 +65,20 @@ export default function HoyPage() {
   const [error, setError] = useState<string | null>(null);
   const [justCompletedId, setJustCompletedId] = useState<string | null>(null);
   const [lockinTarget, setLockinTarget] = useState<{ missionId: string | null } | null>(null);
+  const [counters, setCounters] = useState<Counter[]>([]);
+  const [counterValues, setCounterValues] = useState<Record<string, number>>({});
   const todayISO = toISODate(new Date());
+
+  async function loadCounters() {
+    const [cs, vals] = await Promise.all([getMyCounters(), getTodayValues()]);
+    setCounters(cs);
+    setCounterValues(vals);
+  }
+
+  async function adjustCounter(counterId: string, delta: number) {
+    const newValue = await adjustCounterToday(counterId, delta);
+    setCounterValues((prev) => ({ ...prev, [counterId]: newValue }));
+  }
 
   async function load() {
     setLoading(true);
@@ -40,6 +94,7 @@ export default function HoyPage() {
 
   useEffect(() => {
     load();
+    loadCounters();
   }, []);
 
   const commitmentsById = useMemo(() => {
@@ -82,14 +137,21 @@ export default function HoyPage() {
 
   if (!bundle) {
     return (
-      <div className="wa-screen wa-center">
+      <div className="wa-screen wa-screen--with-nav">
         <div className="wa-panel">
           <h1 className="wa-title">Sin arco activo</h1>
           <p className="wa-hint">Todavía no tienes un arco en curso.</p>
           <button className="wa-btn wa-btn--primary" onClick={() => navigate("/crear-arco")}>
             Crear mi arco
           </button>
+          <CountersSection
+            counters={counters}
+            values={counterValues}
+            onAdjust={adjustCounter}
+            onManage={() => navigate("/contadores")}
+          />
         </div>
+        <BottomNav />
       </div>
     );
   }
@@ -177,6 +239,13 @@ export default function HoyPage() {
         >
           Iniciar sesión libre
         </button>
+
+        <CountersSection
+          counters={counters}
+          values={counterValues}
+          onAdjust={adjustCounter}
+          onManage={() => navigate("/contadores")}
+        />
       </div>
 
       {lockinTarget && (

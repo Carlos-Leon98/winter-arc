@@ -83,6 +83,40 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"counter_entries": {
+                  Row: {
+                    "counter_id": string,"entry_date": string,"id": string,"updated_at": string,"user_id": string,"value": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "counter_id": string,"entry_date": string,"id"?: string,"updated_at"?: string,"user_id": string,"value"?: number
+                  }
+                  Update: {
+                    "counter_id"?: string,"entry_date"?: string,"id"?: string,"updated_at"?: string,"user_id"?: string,"value"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "counter_entries_counter_id_fkey"
+      columns: ["counter_id"]
+isOneToOne: false
+      referencedRelation: "counters"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"counters": {
+                  Row: {
+                    "archived_at": string | null,"created_at": string,"daily_target": number | null,"id": string,"name": string,"unit": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"created_at"?: string,"daily_target"?: number | null,"id"?: string,"name": string,"unit"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"created_at"?: string,"daily_target"?: number | null,"id"?: string,"name"?: string,"unit"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"exercise_library": {
                   Row: {
                     "category": string,"created_at": string,"equipment": string | null,"id": string,"image_urls": (string)[],"instructions": (string)[],"level": string | null,"name": string,"primary_muscles": (string)[],"secondary_muscles": (string)[]
@@ -263,6 +297,9 @@ isOneToOne: false
                            },
 "assert_mission_owner":
 { Args: { "p_mission_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"increment_counter_today":
+{ Args: { "p_counter_id": string,"p_delta": number }; Returns: number
                            }
           }
           Enums: {
