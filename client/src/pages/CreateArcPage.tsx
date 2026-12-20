@@ -4,6 +4,7 @@ import { COMMITMENT_TEMPLATES, WEEKDAY_LABELS } from "../data/commitmentTemplate
 import { generateMissionDates, toISODate } from "../lib/missions";
 import { createArc, type DemoCommitmentInput } from "../lib/arcRepository";
 import { getMyRoutines } from "../lib/exerciseRepository";
+import { searchRecipes, type RecipeLibraryItem } from "../lib/recipeRepository";
 
 interface DraftCommitment extends DemoCommitmentInput {
   id: string;
@@ -27,10 +28,30 @@ export default function CreateArcPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [routines, setRoutines] = useState<any[]>([]);
+  const [recipeSearch, setRecipeSearch] = useState<Record<string, string>>({});
+  const [recipeResults, setRecipeResults] = useState<Record<string, RecipeLibraryItem[]>>({});
+  const [recipeNames, setRecipeNames] = useState<Record<string, string>>({});
 
   useEffect(() => {
     getMyRoutines().then(setRoutines).catch(() => setRoutines([]));
   }, []);
+
+  async function runRecipeSearch(commitmentId: string, text: string) {
+    setRecipeSearch((prev) => ({ ...prev, [commitmentId]: text }));
+    if (!text.trim()) {
+      setRecipeResults((prev) => ({ ...prev, [commitmentId]: [] }));
+      return;
+    }
+    const results = await searchRecipes({ search: text });
+    setRecipeResults((prev) => ({ ...prev, [commitmentId]: results.slice(0, 6) }));
+  }
+
+  function pickRecipe(commitmentId: string, recipe: RecipeLibraryItem) {
+    updateCommitment(commitmentId, { recipeId: recipe.id });
+    setRecipeNames((prev) => ({ ...prev, [recipe.id]: recipe.name }));
+    setRecipeResults((prev) => ({ ...prev, [commitmentId]: [] }));
+    setRecipeSearch((prev) => ({ ...prev, [commitmentId]: "" }));
+  }
 
   function addFromTemplate(templateIndex: number) {
     if (commitments.length >= 3) return;
@@ -93,7 +114,7 @@ export default function CreateArcPage() {
       await createArc({
         startDate,
         durationDays,
-        commitments: commitments.map((c) => ({ name: c.name.trim(), category: c.category, daysOfWeek: c.daysOfWeek, routineId: c.routineId ?? null })),
+        commitments: commitments.map((c) => ({ name: c.name.trim(), category: c.category, daysOfWeek: c.daysOfWeek, routineId: c.routineId ?? null, recipeId: c.recipeId ?? null })),
       });
       navigate("/hoy");
     } catch (err: any) {
@@ -194,6 +215,36 @@ export default function CreateArcPage() {
                   </button>
                   <button type="button" className="wa-btn wa-btn--ghost" onClick={() => navigate("/ejercicios")}>
                     Ver biblioteca de ejercicios
+                  </button>
+                </div>
+              )}
+              {c.category === "alimentación" && (
+                <div className="wa-routine-picker">
+                  <label className="wa-label">
+                    Receta vinculada (opcional)
+                    {c.recipeId && (
+                      <p className="wa-hint">Seleccionada: {recipeNames[c.recipeId] ?? c.recipeId}</p>
+                    )}
+                    <input
+                      className="wa-input"
+                      placeholder="Buscar receta…"
+                      value={recipeSearch[c.id] ?? ""}
+                      onChange={(e) => runRecipeSearch(c.id, e.target.value)}
+                    />
+                  </label>
+                  {(recipeResults[c.id] ?? []).map((r) => (
+                    <button key={r.id} type="button" className="wa-recipe-result" onClick={() => pickRecipe(c.id, r)}>
+                      {r.image_url && <img src={r.image_url} alt={r.name} />}
+                      {r.name}
+                    </button>
+                  ))}
+                  {c.recipeId && (
+                    <button type="button" className="wa-btn wa-btn--danger-ghost" onClick={() => updateCommitment(c.id, { recipeId: null })}>
+                      Quitar receta
+                    </button>
+                  )}
+                  <button type="button" className="wa-btn wa-btn--ghost" onClick={() => navigate("/recetas")}>
+                    Ver biblioteca de recetas
                   </button>
                 </div>
               )}

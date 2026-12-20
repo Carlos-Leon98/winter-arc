@@ -59,14 +59,14 @@ isOneToOne: false
                   ]
                 },"commitments": {
                   Row: {
-                    "arc_id": string,"category": string,"created_at": string,"id": string,"name": string,"routine_id": string | null,"user_id": string
+                    "arc_id": string,"category": string,"created_at": string,"id": string,"name": string,"recipe_id": string | null,"routine_id": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "arc_id": string,"category": string,"created_at"?: string,"id"?: string,"name": string,"routine_id"?: string | null,"user_id": string
+                    "arc_id": string,"category": string,"created_at"?: string,"id"?: string,"name": string,"recipe_id"?: string | null,"routine_id"?: string | null,"user_id": string
                   }
                   Update: {
-                    "arc_id"?: string,"category"?: string,"created_at"?: string,"id"?: string,"name"?: string,"routine_id"?: string | null,"user_id"?: string
+                    "arc_id"?: string,"category"?: string,"created_at"?: string,"id"?: string,"name"?: string,"recipe_id"?: string | null,"routine_id"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -74,6 +74,12 @@ isOneToOne: false
       columns: ["arc_id"]
 isOneToOne: false
       referencedRelation: "arcs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "commitments_recipe_id_fkey"
+      columns: ["recipe_id"]
+isOneToOne: false
+      referencedRelation: "recipe_library"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "commitments_routine_id_fkey"
@@ -202,6 +208,20 @@ isOneToOne: false
       referencedRelation: "commitment_schedules"
       referencedColumns: ["id"]
     }
+                  ]
+                },"recipe_library": {
+                  Row: {
+                    "area": string | null,"category": string | null,"created_at": string,"id": string,"image_url": string | null,"ingredients": NonNullable<Json>,"instructions": string | null,"name": string,"tags": (string)[],"youtube_url": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "area"?: string | null,"category"?: string | null,"created_at"?: string,"id": string,"image_url"?: string | null,"ingredients"?: NonNullable<Json>,"instructions"?: string | null,"name": string,"tags"?: (string)[],"youtube_url"?: string | null
+                  }
+                  Update: {
+                    "area"?: string | null,"category"?: string | null,"created_at"?: string,"id"?: string,"image_url"?: string | null,"ingredients"?: NonNullable<Json>,"instructions"?: string | null,"name"?: string,"tags"?: (string)[],"youtube_url"?: string | null
+                  }
+                  Relationships: [
+                    
                   ]
                 },"routine_exercises": {
                   Row: {

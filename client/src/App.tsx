@@ -11,6 +11,8 @@ import ExerciseLibraryPage from "./pages/ExerciseLibraryPage";
 import RoutineBuilderPage from "./pages/RoutineBuilderPage";
 import RoutineDetailPage from "./pages/RoutineDetailPage";
 import CountersManagePage from "./pages/CountersManagePage";
+import RecipeLibraryPage from "./pages/RecipeLibraryPage";
+import RecipeDetailPage from "./pages/RecipeDetailPage";
 import "./winterarc.css";
 
 function RequireAccess({ children }: { children: React.ReactNode }) {
@@ -40,6 +42,8 @@ function AppRoutes() {
       <Route path="/rutinas/nueva" element={<RequireAccess><RoutineBuilderPage /></RequireAccess>} />
       <Route path="/rutinas/:id" element={<RequireAccess><RoutineDetailPage /></RequireAccess>} />
       <Route path="/contadores" element={<RequireAccess><CountersManagePage /></RequireAccess>} />
+      <Route path="/recetas" element={<RequireAccess><RecipeLibraryPage /></RequireAccess>} />
+      <Route path="/recetas/:id" element={<RequireAccess><RecipeDetailPage /></RequireAccess>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

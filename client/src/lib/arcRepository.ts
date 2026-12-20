@@ -15,6 +15,7 @@ export interface DemoCommitmentInput {
   category: string;
   daysOfWeek: number[];
   routineId?: string | null;
+  recipeId?: string | null;
 }
 
 export interface CreateArcInput {
@@ -94,6 +95,7 @@ function createArcDemo(input: CreateArcInput) {
       name: c.name,
       category: c.category,
       routine_id: c.routineId ?? null,
+      recipe_id: c.recipeId ?? null,
       created_at: new Date().toISOString(),
     });
     const scheduleId = uid();
@@ -145,7 +147,7 @@ async function createArcReal(input: CreateArcInput) {
   for (const c of input.commitments) {
     const { data: commitment, error: commitmentErr } = await supabase
       .from("commitments")
-      .insert({ arc_id: arc.id, user_id: userId, name: c.name, category: c.category, routine_id: c.routineId ?? null })
+      .insert({ arc_id: arc.id, user_id: userId, name: c.name, category: c.category, routine_id: c.routineId ?? null, recipe_id: c.recipeId ?? null })
       .select()
       .single();
     if (commitmentErr) throw commitmentErr;

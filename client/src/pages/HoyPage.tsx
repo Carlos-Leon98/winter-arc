@@ -222,6 +222,15 @@ export default function HoyPage() {
                     Ver rutina
                   </button>
                 )}
+                {commitment?.recipe_id && (
+                  <button
+                    type="button"
+                    className="wa-btn wa-btn--ghost wa-mission-routine-btn"
+                    onClick={() => navigate(`/recetas/${commitment.recipe_id}`)}
+                  >
+                    Ver receta
+                  </button>
+                )}
                 <button
                   className="wa-btn wa-btn--ghost wa-lockin-btn"
                   onClick={() => setLockinTarget({ missionId: m.id })}
