@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { COMMITMENT_TEMPLATES, WEEKDAY_LABELS } from "../data/commitmentTemplates";
 import { generateMissionDates, toISODate } from "../lib/missions";
 import { createArc, type DemoCommitmentInput } from "../lib/arcRepository";
+import { getMyRoutines } from "../lib/exerciseRepository";
 
 interface DraftCommitment extends DemoCommitmentInput {
   id: string;
@@ -25,6 +26,11 @@ export default function CreateArcPage() {
   const [commitments, setCommitments] = useState<DraftCommitment[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [routines, setRoutines] = useState<any[]>([]);
+
+  useEffect(() => {
+    getMyRoutines().then(setRoutines).catch(() => setRoutines([]));
+  }, []);
 
   function addFromTemplate(templateIndex: number) {
     if (commitments.length >= 3) return;
@@ -87,7 +93,7 @@ export default function CreateArcPage() {
       await createArc({
         startDate,
         durationDays,
-        commitments: commitments.map((c) => ({ name: c.name.trim(), category: c.category, daysOfWeek: c.daysOfWeek })),
+        commitments: commitments.map((c) => ({ name: c.name.trim(), category: c.category, daysOfWeek: c.daysOfWeek, routineId: c.routineId ?? null })),
       });
       navigate("/hoy");
     } catch (err: any) {
@@ -168,6 +174,29 @@ export default function CreateArcPage() {
                   </button>
                 ))}
               </div>
+              {c.category === "ejercicio" && (
+                <div className="wa-routine-picker">
+                  <label className="wa-label">
+                    Rutina (opcional)
+                    <select
+                      className="wa-input"
+                      value={c.routineId ?? ""}
+                      onChange={(e) => updateCommitment(c.id, { routineId: e.target.value || null })}
+                    >
+                      <option value="">Sin rutina vinculada</option>
+                      {routines.map((r) => (
+                        <option key={r.id} value={r.id}>{r.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <button type="button" className="wa-btn wa-btn--ghost" onClick={() => navigate("/rutinas/nueva")}>
+                    + Crear nueva rutina
+                  </button>
+                  <button type="button" className="wa-btn wa-btn--ghost" onClick={() => navigate("/ejercicios")}>
+                    Ver biblioteca de ejercicios
+                  </button>
+                </div>
+              )}
             </div>
           ))}
 

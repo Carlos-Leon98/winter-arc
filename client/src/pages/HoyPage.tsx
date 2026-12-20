@@ -151,6 +151,15 @@ export default function HoyPage() {
                   <div className="wa-mission-name">{commitment?.name ?? "Misión"}</div>
                   <div className="wa-hint">{commitment?.category}</div>
                 </div>
+                {commitment?.routine_id && (
+                  <button
+                    type="button"
+                    className="wa-btn wa-btn--ghost wa-mission-routine-btn"
+                    onClick={() => navigate(`/rutinas/${commitment.routine_id}`)}
+                  >
+                    Ver rutina
+                  </button>
+                )}
                 <button
                   className="wa-btn wa-btn--ghost wa-lockin-btn"
                   onClick={() => setLockinTarget({ missionId: m.id })}

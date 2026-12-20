@@ -59,14 +59,14 @@ isOneToOne: false
                   ]
                 },"commitments": {
                   Row: {
-                    "arc_id": string,"category": string,"created_at": string,"id": string,"name": string,"user_id": string
+                    "arc_id": string,"category": string,"created_at": string,"id": string,"name": string,"routine_id": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "arc_id": string,"category": string,"created_at"?: string,"id"?: string,"name": string,"user_id": string
+                    "arc_id": string,"category": string,"created_at"?: string,"id"?: string,"name": string,"routine_id"?: string | null,"user_id": string
                   }
                   Update: {
-                    "arc_id"?: string,"category"?: string,"created_at"?: string,"id"?: string,"name"?: string,"user_id"?: string
+                    "arc_id"?: string,"category"?: string,"created_at"?: string,"id"?: string,"name"?: string,"routine_id"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -75,7 +75,27 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "arcs"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "commitments_routine_id_fkey"
+      columns: ["routine_id"]
+isOneToOne: false
+      referencedRelation: "routines"
+      referencedColumns: ["id"]
     }
+                  ]
+                },"exercise_library": {
+                  Row: {
+                    "category": string,"created_at": string,"equipment": string | null,"id": string,"image_urls": (string)[],"instructions": (string)[],"level": string | null,"name": string,"primary_muscles": (string)[],"secondary_muscles": (string)[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category": string,"created_at"?: string,"equipment"?: string | null,"id": string,"image_urls"?: (string)[],"instructions"?: (string)[],"level"?: string | null,"name": string,"primary_muscles"?: (string)[],"secondary_muscles"?: (string)[]
+                  }
+                  Update: {
+                    "category"?: string,"created_at"?: string,"equipment"?: string | null,"id"?: string,"image_urls"?: (string)[],"instructions"?: (string)[],"level"?: string | null,"name"?: string,"primary_muscles"?: (string)[],"secondary_muscles"?: (string)[]
+                  }
+                  Relationships: [
+                    
                   ]
                 },"lockin_profiles": {
                   Row: {
@@ -149,6 +169,46 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"routine_exercises": {
+                  Row: {
+                    "created_at": string,"exercise_id": string,"id": string,"notes": string | null,"reps": string | null,"routine_id": string,"sets": number | null,"sort_order": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"exercise_id": string,"id"?: string,"notes"?: string | null,"reps"?: string | null,"routine_id": string,"sets"?: number | null,"sort_order"?: number,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"exercise_id"?: string,"id"?: string,"notes"?: string | null,"reps"?: string | null,"routine_id"?: string,"sets"?: number | null,"sort_order"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "routine_exercises_exercise_id_fkey"
+      columns: ["exercise_id"]
+isOneToOne: false
+      referencedRelation: "exercise_library"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "routine_exercises_routine_id_fkey"
+      columns: ["routine_id"]
+isOneToOne: false
+      referencedRelation: "routines"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"routines": {
+                  Row: {
+                    "created_at": string,"id": string,"name": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"name": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"name"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"user_trophies": {
                   Row: {
                     "arc_id": string | null,"id": string,"trophy_key": string,"unlocked_at": string,"user_id": string
@@ -195,7 +255,15 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "assert_arc_owner":
+{ Args: { "p_arc_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"assert_commitment_owner":
+{ Args: { "p_commitment_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"assert_mission_owner":
+{ Args: { "p_mission_id": string,"p_user_id": string }; Returns: undefined
+                           }
           }
           Enums: {
             "arc_status": "active"|"closed","lockin_status": "active"|"paused"|"completed"|"cancelled"
