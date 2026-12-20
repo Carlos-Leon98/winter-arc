@@ -4,6 +4,7 @@ import { getActiveArcBundle, setMissionCompleted, startLockinSession, type Activ
 import { calculateArcProgress } from "../lib/ranks";
 import { toISODate } from "../lib/missions";
 import { getMyCounters, getTodayValues, adjustCounterToday, type Counter } from "../lib/counterRepository";
+import { getTipOfTheDay, type Tip } from "../lib/tipsRepository";
 import RankBadge from "../components/RankBadge";
 import BottomNav from "../components/BottomNav";
 import LockInStartModal from "../components/LockInStartModal";
@@ -15,6 +16,19 @@ function arcDayInfo(arc: any) {
   const dayOfArc = Math.floor((today.getTime() - start.getTime()) / 86400000) + 1;
   const daysRemaining = arc.duration_days - dayOfArc + 1;
   return { dayOfArc, daysRemaining: Math.max(0, daysRemaining) };
+}
+
+function TipOfTheDayCard({ tip, onSeeAll }: { tip: Tip | null; onSeeAll: () => void }) {
+  if (!tip) return null;
+  return (
+    <section className="wa-tip-card">
+      <div className="wa-tip-label">Consejo del día</div>
+      <p className="wa-tip-text">{tip.text}</p>
+      <button type="button" className="wa-btn wa-btn--ghost" onClick={onSeeAll}>
+        Ver todos los consejos
+      </button>
+    </section>
+  );
 }
 
 function CountersSection({
@@ -67,7 +81,12 @@ export default function HoyPage() {
   const [lockinTarget, setLockinTarget] = useState<{ missionId: string | null } | null>(null);
   const [counters, setCounters] = useState<Counter[]>([]);
   const [counterValues, setCounterValues] = useState<Record<string, number>>({});
+  const [tip, setTip] = useState<Tip | null>(null);
   const todayISO = toISODate(new Date());
+
+  useEffect(() => {
+    getTipOfTheDay().then(setTip).catch(() => setTip(null));
+  }, []);
 
   async function loadCounters() {
     const [cs, vals] = await Promise.all([getMyCounters(), getTodayValues()]);
@@ -144,6 +163,7 @@ export default function HoyPage() {
           <button className="wa-btn wa-btn--primary" onClick={() => navigate("/crear-arco")}>
             Crear mi arco
           </button>
+          <TipOfTheDayCard tip={tip} onSeeAll={() => navigate("/consejos")} />
           <CountersSection
             counters={counters}
             values={counterValues}
@@ -186,6 +206,8 @@ export default function HoyPage() {
             </div>
           </div>
         </section>
+
+        <TipOfTheDayCard tip={tip} onSeeAll={() => navigate("/consejos")} />
 
         <section className="wa-section">
           <h2 className="wa-section-title">Misiones de hoy</h2>

@@ -922,3 +922,31 @@ body {
   object-fit: cover;
   border-radius: 6px;
 }
+
+/* ===== Consejo del día ===== */
+.wa-tip-card {
+  background: linear-gradient(135deg, rgba(255, 180, 90, 0.12), rgba(130, 90, 255, 0.08));
+  border: 1px solid rgba(255, 180, 90, 0.25);
+  border-radius: 14px;
+  padding: 16px;
+  margin: 16px 0;
+}
+
+.wa-tip-card--list {
+  margin-bottom: 10px;
+}
+
+.wa-tip-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #ffb45a;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.wa-tip-text {
+  font-size: 0.95rem;
+  line-height: 1.5;
+  margin-bottom: 10px;
+}

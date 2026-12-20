@@ -263,6 +263,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"tips_library": {
+                  Row: {
+                    "category": string,"created_at": string,"id": string,"text": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category": string,"created_at"?: string,"id"?: string,"text": string
+                  }
+                  Update: {
+                    "category"?: string,"created_at"?: string,"id"?: string,"text"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"user_trophies": {
                   Row: {
                     "arc_id": string | null,"id": string,"trophy_key": string,"unlocked_at": string,"user_id": string
